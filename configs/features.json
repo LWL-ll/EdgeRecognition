@@ -1,0 +1,22 @@
+{
+  "seed": 42,
+  "validation_fraction": 0.2,
+  "preview_count": 2,
+  "features": {
+    "lbp_points": 8,
+    "lbp_radius": 1,
+    "lbp_window": 7,
+    "statistics_window": 7,
+    "structure_sigma": 1.0,
+    "laplacian_sigma": 1.0,
+    "multiscale_sigmas": [1.0, 2.0, 4.0],
+    "canny": {"sigma": 1.0, "low": 60, "high": 150}
+  },
+  "sampling": {
+    "positive_per_image": 1000,
+    "negative_ratio": 2.0,
+    "hard_negative_fraction": 0.5,
+    "negative_exclusion_pixels": 2.0,
+    "hard_gradient_quantile": 0.75
+  }
+}

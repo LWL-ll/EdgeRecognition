@@ -87,7 +87,45 @@ BIPED 图像与标注通过相对路径配对，过滤原始划分中的增强�
 - `results/images/<run_id>/` 保存每组参数的样例输入、标注、边缘检测结果。
 - `results/figures/<run_id>/` 保存传统算法对比、预处理对比、Canny 阈值尺度和 PR 图表。
 
-## 4. 参考资料
+## 4. 第二阶段，多特征提取与训练样本构建
+
+每个图像像素形成一组固定顺序的数值特征，采用 `float32` 表示，支持按指定特征组提取全图或训练采样位置。
+
+| 特征组 | 特征内容 |
+| --- | --- |
+| gradient | Sobel 梯度幅值和无向梯度方向编码 |
+| color | Lab 三通道梯度幅值 |
+| second_order | 高斯平滑后的 Laplacian 响应幅值 |
+| texture | Uniform LBP 的局部直方图 |
+| statistics | 局部灰度均值与方差 |
+| structure | 结构张量的能量和方向一致性 |
+| multiscale | 三个高斯尺度的梯度幅值 |
+| canny | Canny 二值辅助特征 |
+
+提取器使用固定的灰度、颜色转换和滤波参数，完整配置位于 `configs/features.json`。后续逻辑回归、SVM 和随机森林可共享相同的原始特征。特征标准化和 PCA 将在监督学习阶段基于训练集拟合。
+
+训练样本仅从训练划分提取。BIPED 使用原始标注，BSDS500 使用所有标注者的边缘掩码并集构造正样本，评价时仍保留原始多标注。
+
+默认每张图像采样至多 1000 个正样本，同时按 1:2 的正负比例采集负样本，困难负样本目标占负样本的 50%。负样本应距离任何标注边缘超过 2 个像素。困难负样本从符合条件的非边缘像素中选取非零且处于梯度幅值上四分位的像素，普通负样本和困难负样本使用互斥的候选池。采样采用固定种子、无放回的方式，某类候选数量不足时由另一类补足。
+
+### 构建样本
+
+```powershell
+.\.venv\Scripts\python.exe -B -m experiments.build_training_samples --dataset biped --root datasets/BIPED
+.\.venv\Scripts\python.exe -B -m experiments.build_training_samples --dataset bsds500 --root datasets/BSDS500
+```
+
+可添加 `--limit 2` 先执行两张训练图像的小样本测试。
+
+每次运行独立保存以下内容。
+
+- `datasets/samples/<run_id>/training_samples.npz` 保存原始特征矩阵 `X`、边缘标签 `y`、采样类型、像素坐标、图像索引、图像 ID 和特征名称及组别。文件支持使用 `np.load(path, allow_pickle=False)` 读取。
+- `results/metrics/feature_samples/<run_id>/` 保存每张训练图的采样计数、特征分布统计及完整运行配置。
+- `results/figures/feature_samples/<run_id>/` 保存代表性图像的多特征可视化、三类采样位置、样本分布和特征分布差异图表。
+
+采样类型编码为 0（正样本）、1（普通负样本）和 2（困难负样本），边缘分类标签中 1 表示边缘、0 表示非边缘。
+
+## 5. 参考资料
 
 - Poma 等，Dense Extreme Inception Network: Towards a Robust CNN Model for Edge Detection，WACV 2020。[论文](https://openaccess.thecvf.com/content_WACV_2020/html/Poma_Dense_Extreme_Inception_Network_Towards_a_Robust_CNN_Model_for_WACV_2020_paper.html)
 - Arbelaez 等，Contour Detection and Hierarchical Image Segmentation，TPAMI 2011。[BSDS500 数据集与基准](https://www2.eecs.berkeley.edu/Research/Projects/CS/vision/grouping/resources.html)
