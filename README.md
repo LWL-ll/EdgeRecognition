@@ -169,7 +169,52 @@ BIPED 图像与标注通过相对路径配对，过滤原始划分中的增强�
 
 训练阶段的 AP、ROC-AUC、Precision、Recall 及 F1 为图像组级留出的像素样本指标。整图评价采用第一阶段的距离容忍边界匹配，推理时间统计包含特征提取与模型概率预测。
 
-## 6. 参考资料
+## 6. 第四阶段，随机森林边缘后处理
+
+本阶段复用第三阶段已训练的 BIPEDv2 随机森林模型。原始概率图以无损 `float32` 缓存，避免在不同后处理候选之间反复进行随机森林推理。缓存清单记录模型校验值、图像 ID、尺寸及原始推理耗时。
+
+| 处理模块 | 方法 |
+| --- | --- |
+| 非极大值抑制 | 基于 Lab 颜色梯度结构张量或概率图 Hessian 脊线法向，沿法向插值比较局部峰值 |
+| 双阈值连接 | 按八邻域保留包含强边缘像素的弱边缘连通域 |
+| 连通域过滤 | 根据图像对角线比例计算最小组件像素数，去除过小的离散区域 |
+| 局部断点连接 | 根据不同组件的端点距离、双端方向及间隔概率证据进行单像素宽度连接 |
+
+参数统一保存于 `configs/postprocessing.json`。验证集依次对原始阈值、NMS 方向与阈值、双阈值比例、组件大小及最大断点距离进行搜索，随后对表现较好的组合进行局部联合搜索。重复设置复用已有的验证结果。
+
+最终优化参数优先从验证集 Precision 和 F1 均高于原始随机森林的候选中选择，以 F1 为主要选择依据。完整消融实验包括逐模块组合和逐模块移除，固定参数后对 BIPEDv2 测试集进行顺序消融评价，并对 BSDS500 测试集进行原始随机森林与优化随机森林的跨数据集对比。
+
+### 运行完整后处理实验
+
+```powershell
+.\.venv\Scripts\python.exe -B -m experiments.run_postprocessing --model-dir checkpoints/model_training/biped_20261226_191659_161694 --biped-root datasets/BIPED --bsds-root datasets/BSDS500
+```
+
+添加 `--limit 2` 可分别使用两张验证及测试图像检查完整流程。正式实验使用全部 40 张 BIPEDv2 验证图、50 张 BIPEDv2 测试图和 200 张 BSDS500 测试图。
+
+### 实验产物
+
+- `results/cache/postprocessing/<run_id>/` 保存原始随机森林概率图及完整缓存清单。
+- `results/metrics/postprocessing/<run_id>/` 保存参数搜索、验证集消融、逐图测试、汇总指标、选定配置及优化增益。
+- `results/images/postprocessing/<run_id>/` 保存原图、边缘标注、概率图、各阶段白底黑线结果及效果对照。
+- `results/figures/postprocessing/<run_id>/` 保存验证参数、消融、测试指标、组件数量和耗时对比图表。
+
+边缘评价沿用前阶段的距离容忍匹配，时间统计分别记录随机森林特征提取与推理、后处理及两者的合计时间。组件数量与平均组件像素数作为轮廓连通性的描述性统计。
+
+### v0.4.0 选定参数与实验结果
+
+完整验证集搜索选定的参数已记录在 `configs/postprocessing.json` 的 `selected_settings` 字段，来源于正式运行 `rf_postprocessing_20261226_194841_148083`。
+
+最终配置使用 Lab 结构张量法向、高阈值 0.75、低阈值 0.4875、最小连通域长度为图像对角线的 0.6%。断点连接已经实现并经过对照实验，最终选定的最大连接距离为零。
+
+| 数据集 | 原始 RF Precision | 优化后 Precision | 原始 RF F1 | 优化后 F1 |
+| --- | ---: | ---: | ---: | ---: |
+| BIPEDv2 | 0.5232 | 0.8416 | 0.6132 | 0.7944 |
+| BSDS500 | 0.4137 | 0.5101 | 0.4835 | 0.5937 |
+
+后续系统可将上述 `selected_settings` 与完整配置传给 `src.postprocessing.edge_refinement.refine_edges`，在已生成的随机森林概率图上应用固定的优化过程。
+
+## 7. 参考资料
 
 - Poma 等，Dense Extreme Inception Network: Towards a Robust CNN Model for Edge Detection，WACV 2020。[论文](https://openaccess.thecvf.com/content_WACV_2020/html/Poma_Dense_Extreme_Inception_Network_Towards_a_Robust_CNN_Model_for_WACV_2020_paper.html)
 - Arbelaez 等，Contour Detection and Hierarchical Image Segmentation，TPAMI 2011。[BSDS500 数据集与基准](https://www2.eecs.berkeley.edu/Research/Projects/CS/vision/grouping/resources.html)

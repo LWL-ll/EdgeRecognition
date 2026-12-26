@@ -1,0 +1,27 @@
+{
+  "seed": 42,
+  "validation_fraction": 0.2,
+  "boundary_tolerance": 0.0075,
+  "raw_threshold": 0.75,
+  "raw_threshold_candidates": [0.70, 0.75, 0.80, 0.85],
+  "nms_methods": ["lab_tensor", "probability_ridge"],
+  "nms_thresholds": [0.50, 0.60, 0.70, 0.75, 0.80],
+  "nms_sigma": 1.0,
+  "nms_step": 1.0,
+  "hysteresis_high_thresholds": [0.50, 0.60, 0.70, 0.75, 0.80],
+  "hysteresis_low_ratios": [0.50, 0.65, 0.80],
+  "component_ratios": [0.0, 0.003, 0.006, 0.010],
+  "gap_ratios": [0.0, 0.003, 0.005],
+  "gap_angle_degrees": 35.0,
+  "gap_probability_ratio": 0.8,
+  "joint_top_count": 2,
+  "example_count": 5,
+  "prediction_batch_size": 65536,
+  "selected_settings": {
+    "nms_method": "lab_tensor",
+    "high_threshold": 0.75,
+    "low_ratio": 0.65,
+    "min_component_ratio": 0.006,
+    "max_gap_ratio": 0.0
+  }
+}
