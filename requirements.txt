@@ -3,3 +3,5 @@ scipy
 opencv-contrib-python
 matplotlib
 scikit-image
+scikit-learn==1.10.0
+joblib==1.6.0

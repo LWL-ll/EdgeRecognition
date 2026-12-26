@@ -125,7 +125,53 @@ BIPED 图像与标注通过相对路径配对，过滤原始划分中的增强�
 
 采样类型编码为 0（正样本）、1（普通负样本）和 2（困难负样本），边缘分类标签中 1 表示边缘、0 表示非边缘。
 
-## 5. 参考资料
+## 5. 第三阶段，监督学习与模型对比
+
+本阶段使用 BIPEDv2 训练样本拟合逻辑回归、线性 SVM 和随机森林。训练内部按图像 ID 进行固定种子的组级留出，避免同一图像的像素分布在拟合侧和留出侧。调参拟合侧每张图像按类别限制采样数量以控制实验耗时，留出侧使用该划分的全部样本。
+
+| 实验 | 内容 |
+| --- | --- |
+| 单类特征对比 | 逐类比较梯度、颜色、二阶、纹理、统计、结构、多尺度及 Canny 辅助特征 |
+| 多尺度与融合实验 | 比较单尺度、多尺度、梯度颜色融合、完整融合及 Canny 辅助特征 |
+| PCA 实验 | 比较 8、12、18 维主成分与完整 25 维特征 |
+| 正负样本比例 | 比较 1:0.5、1:1、1:2，保持两类负样本的采样比例 |
+| 分类器参数实验 | 比较三种模型的候选超参数，选择图像组级留出 AP 最高的参数 |
+
+标准化和 PCA 通过模型流水线在拟合侧学习。最终三个模型使用完整训练样本重新拟合，线性 SVM 通过训练图像组的交叉验证进行 sigmoid 概率校准。逻辑回归在配置中保留常用的逆正则化强度 C，使用 Scikit-learn 1.10 的等价参数 alpha=1/C 训练，并保持实验标注一致。
+
+### 模型训练
+
+指定第二阶段生成的 BIPEDv2 完整训练样本文件。
+
+```powershell
+.\.venv\Scripts\python.exe -B -m experiments.train_models --samples datasets/samples/biped_20261226_143908_415443/training_samples.npz
+```
+
+可加入 `--limit-images 8` 在前八张训练图像上检查完整训练流程。实际模型路径由训练程序输出。
+
+### 整图模型评价
+
+在 BIPEDv2 验证集上逐图提取 25 维特征，生成三种模型的边缘概率图并选择各自的阈值。固定模型和阈值后，对 BIPEDv2 50 张测试图及 BSDS500 200 张测试图执行完整边界匹配评价，分别报告两套数据。BSDS500 评价用于检验跨数据集泛化能力。
+
+```powershell
+.\.venv\Scripts\python.exe -B -m experiments.evaluate_models --model-dir "checkpoints/model_training/<run_id>" --biped-root datasets/BIPED --bsds-root datasets/BSDS500
+```
+
+为小样本模型添加 `--limit 2` 可检查整图推理流程。边缘阈值和候选参数统一由 `configs/models.json` 配置。
+
+### 输出结果
+
+- `checkpoints/model_training/<run_id>/` 保存三种模型及其特征模式、训练配置和参数。
+- `results/metrics/model_training/<run_id>/` 保存特征组、PCA、样本比例、超参数的组级留出指标及训练信息。
+- `results/metrics/model_evaluation/<run_id>/` 保存完整图像的验证阈值实验、选定阈值和两套独立测试集指标。
+- `results/images/model_evaluation/<run_id>/` 保存样例概率图和白底黑线的边缘预测图。
+- `results/figures/model_training/<run_id>/` 与 `results/figures/model_evaluation/<run_id>/` 保存相应的实验图表。
+
+训练阶段的 AP、ROC-AUC、Precision、Recall 及 F1 为图像组级留出的像素样本指标。整图评价采用第一阶段的距离容忍边界匹配，推理时间统计包含特征提取与模型概率预测。
+
+## 6. 参考资料
 
 - Poma 等，Dense Extreme Inception Network: Towards a Robust CNN Model for Edge Detection，WACV 2020。[论文](https://openaccess.thecvf.com/content_WACV_2020/html/Poma_Dense_Extreme_Inception_Network_Towards_a_Robust_CNN_Model_for_WACV_2020_paper.html)
 - Arbelaez 等，Contour Detection and Hierarchical Image Segmentation，TPAMI 2011。[BSDS500 数据集与基准](https://www2.eecs.berkeley.edu/Research/Projects/CS/vision/grouping/resources.html)
+- Scikit-learn，图像组级留出方法。[GroupShuffleSplit 文档](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GroupShuffleSplit.html)
+- Scikit-learn，分类器概率校准方法。[CalibratedClassifierCV 文档](https://scikit-learn.org/stable/modules/generated/sklearn.calibration.CalibratedClassifierCV.html)

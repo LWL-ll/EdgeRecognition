@@ -1,0 +1,31 @@
+{
+  "seed": 42,
+  "validation_fraction": 0.2,
+  "group_holdout_fraction": 0.2,
+  "tuning_samples_per_image": 1500,
+  "n_jobs": 4,
+  "calibration_folds": 3,
+  "pca_components": [8, 12, 18],
+  "negative_ratios": [0.5, 1.0, 2.0],
+  "parameter_grid": {
+    "logistic_regression": [
+      {"C": 0.1},
+      {"C": 1.0},
+      {"C": 10.0}
+    ],
+    "linear_svm": [
+      {"C": 0.1},
+      {"C": 1.0},
+      {"C": 10.0}
+    ],
+    "random_forest": [
+      {"n_estimators": 48, "max_depth": 12, "min_samples_leaf": 4, "max_samples": 0.6},
+      {"n_estimators": 48, "max_depth": 18, "min_samples_leaf": 4, "max_samples": 0.6},
+      {"n_estimators": 64, "max_depth": 18, "min_samples_leaf": 8, "max_samples": 0.6}
+    ]
+  },
+  "thresholds": [0.45, 0.60, 0.75, 0.85],
+  "boundary_tolerance": 0.0075,
+  "example_count": 5,
+  "prediction_batch_size": 65536
+}
