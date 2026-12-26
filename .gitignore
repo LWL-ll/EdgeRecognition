@@ -1,0 +1,7 @@
+/.venv/
+/.idea/
+/datasets/
+/results/
+/checkpoints/
+__pycache__/
+*.py[cod]

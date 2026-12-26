@@ -1,0 +1,30 @@
+{
+  "seed": 42,
+  "validation_fraction": 0.2,
+  "boundary_tolerance": 0.0075,
+  "example_count": 5,
+  "preprocessing": ["none", "gaussian", "median", "clahe"],
+  "algorithms": {
+    "sobel": [
+      {"ksize": 3, "threshold": 0.20},
+      {"ksize": 3, "threshold": 0.12},
+      {"ksize": 3, "threshold": 0.30}
+    ],
+    "log": [
+      {"sigma": 1.0, "threshold": 0.20},
+      {"sigma": 1.0, "threshold": 0.12},
+      {"sigma": 1.0, "threshold": 0.30}
+    ],
+    "canny": [
+      {"sigma": 1.0, "low": 60, "high": 150},
+      {"sigma": 1.0, "low": 40, "high": 100},
+      {"sigma": 1.0, "low": 80, "high": 200},
+      {"sigma": 0.7, "low": 40, "high": 100},
+      {"sigma": 0.7, "low": 60, "high": 150},
+      {"sigma": 0.7, "low": 80, "high": 200},
+      {"sigma": 2.0, "low": 40, "high": 100},
+      {"sigma": 2.0, "low": 60, "high": 150},
+      {"sigma": 2.0, "low": 80, "high": 200}
+    ]
+  }
+}
