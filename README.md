@@ -260,9 +260,36 @@ F1 保持率为受干扰图像集的汇总 F1 除以同一测试图像集在原�
 
 详细数据与图表分别位于 `results/metrics/robustness/robustness_20261227_151453_202789/` 和 `results/figures/robustness/robustness_20261227_151453_202789/`。
 
-## 8. 参考资料
+## 8. 第六阶段，静态图像边缘识别系统
+
+系统集成使用已验收的随机森林模型和第四阶段选定的后处理参数。单张图像只需生成一次随机森林概率图，即可同时输出 Canny、原始随机森林与优化随机森林的边缘图像。
+
+### 启动可视化界面
+
+在项目根目录运行以下命令。
+
+```powershell
+.\.venv\Scripts\python.exe -B -m streamlit run app.py --server.address 127.0.0.1
+```
+
+在浏览器中访问 `http://127.0.0.1:8501`，上传单张图像并开始识别。界面展示原图、随机森林概率图、三种算法的边缘识别结果和检测耗时，可下载原始分辨率的白底黑线 PNG。
+
+系统配置位于 `configs/system.json`。默认使用 BIPEDv2 的 Canny 对照参数，界面也支持选择 BSDS500 参数方案。
+
+### 命令行单图识别
+
+```powershell
+.\.venv\Scripts\python.exe -B -m experiments.run_single_image --image "path/to/image.jpg"
+```
+
+可添加 `--canny-profile bsds500` 选择另一组 Canny 验证参数。运行结果独立保存在 `results/images/demo/<run_id>/`，包括原图、概率图、三种二值边缘图及处理时间记录。
+
+前五阶段的完整实验素材、结果索引和 30 页报告结构见 [项目报告素材](docs/report_materials.md)。
+
+## 9. 参考资料
 
 - Poma 等，Dense Extreme Inception Network: Towards a Robust CNN Model for Edge Detection，WACV 2020。[论文](https://openaccess.thecvf.com/content_WACV_2020/html/Poma_Dense_Extreme_Inception_Network_Towards_a_Robust_CNN_Model_for_WACV_2020_paper.html)
 - Arbelaez 等，Contour Detection and Hierarchical Image Segmentation，TPAMI 2011。[BSDS500 数据集与基准](https://www2.eecs.berkeley.edu/Research/Projects/CS/vision/grouping/resources.html)
 - Scikit-learn，图像组级留出方法。[GroupShuffleSplit 文档](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GroupShuffleSplit.html)
 - Scikit-learn，分类器概率校准方法。[CalibratedClassifierCV 文档](https://scikit-learn.org/stable/modules/generated/sklearn.calibration.CalibratedClassifierCV.html)
+- Streamlit，交互式应用及测试接口。[App testing 文档](https://docs.streamlit.io/develop/api-reference/app-testing)

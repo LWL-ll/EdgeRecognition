@@ -1,0 +1,7 @@
+{
+  "model_dir": "checkpoints/model_training/biped_20261226_191659_161694",
+  "postprocessing_config": "configs/postprocessing.json",
+  "robustness_config": "configs/robustness.json",
+  "default_canny_profile": "biped",
+  "prediction_batch_size": 65536
+}
