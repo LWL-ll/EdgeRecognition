@@ -1,0 +1,24 @@
+{
+  "seed": 42,
+  "validation_fraction": 0.2,
+  "boundary_tolerance": 0.0075,
+  "raw_threshold": 0.75,
+  "prediction_batch_size": 65536,
+  "example_count": 2,
+  "conditions": {
+    "noise": [5, 15, 30],
+    "lighting": [-60, -30, 30, 60],
+    "contrast": [0.8, 0.6, 0.4],
+    "blur": [1, 2, 3]
+  },
+  "canny": {
+    "biped": {
+      "preprocessing": "none",
+      "params": {"sigma": 1.0, "low": 60, "high": 150}
+    },
+    "bsds500": {
+      "preprocessing": "none",
+      "params": {"sigma": 2.0, "low": 40, "high": 100}
+    }
+  }
+}

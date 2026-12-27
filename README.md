@@ -214,7 +214,53 @@ BIPED 图像与标注通过相对路径配对，过滤原始划分中的增强�
 
 后续系统可将上述 `selected_settings` 与完整配置传给 `src.postprocessing.edge_refinement.refine_edges`，在已生成的随机森林概率图上应用固定的优化过程。
 
-## 7. 参考资料
+## 7. 第五阶段，复杂环境鲁棒性实验
+
+本阶段在 BIPEDv2 全部 50 张测试图及 BSDS500 全部 200 张测试图上评价 Canny、原始随机森林与优化随机森林。每张图像使用原始图像对照及 13 种干扰条件，共 10,500 次完整图像算法评价。
+
+| 干扰 | 参数 |
+| --- | --- |
+| 高斯噪声 | 标准差 5、15、30，8 位像素强度单位 |
+| 光照 | 亮度偏移 -60、-30、+30、+60 |
+| 对比度 | 以每通道均值为中心，按 0.8、0.6、0.4 倍调整 |
+| 高斯模糊 | 标准差 1、2、3 像素 |
+
+每张图像使用确定性的图像级随机种子，三个噪声级别共用同一标准高斯噪声场。所有检测器使用相同的受干扰图像及原始边缘标注。Canny 采用第一阶段各数据集验证集选出的参数，原始随机森林和优化随机森林沿用第三、第四阶段确定的配置。
+
+原始图像的随机森林概率图复用第四阶段无损缓存，受干扰图像的概率在每次评价时计算一次，供原始和优化随机森林共享。
+
+### 运行鲁棒性实验
+
+```powershell
+.\.venv\Scripts\python.exe -B -m experiments.run_robustness --model-dir checkpoints/model_training/biped_20261226_191659_161694 --clean-cache results/cache/postprocessing/rf_postprocessing_20261226_194841_148083 --biped-root datasets/BIPED --bsds-root datasets/BSDS500
+```
+
+添加 `--limit 2` 可在两个数据集各两张图像上进行小样本检查。每项数据集与干扰组合完成后独立保存指标，长时间运行中若出现中断，可使用原始运行命令并添加 `--resume-run <run_id>` 继续执行。恢复时程序核对数据集、模型校验值和实验参数。
+
+### 评价与输出
+
+- `results/metrics/robustness/<run_id>/conditions/` 保存各个数据集与干扰条件的逐图指标和汇总数据，`progress.json` 记录进度。
+- `condition_summary.csv` 保存所有干扰条件的边界 Precision、Recall、F1、相对原始图像的变化及 F1 保持率。
+- `family_summary.csv` 保存四类干扰分别在不同强度下的平均指标，`overall_summary.csv` 对四个干扰家族等权平均。
+- `results/images/robustness/<run_id>/` 保存原图、干扰图、边缘标注、样例概率图和三种检测器的二值结果及对照图。
+- `results/figures/robustness/<run_id>/` 保存各项精度曲线、F1 保持率、整体鲁棒性及处理时间对比。
+
+F1 保持率为受干扰图像集的汇总 F1 除以同一测试图像集在原始条件下的汇总 F1。运行效率统计包含特征提取、模型推理及后处理，干扰生成耗时单独记录。原始随机森林概率图沿用第四阶段缓存所记录的推理时间。
+
+### v0.5.0 完整鲁棒性实验结果
+
+正式运行 `robustness_20261227_151453_202789` 完成全部 28 个数据集与条件组合，共 10,500 次算法评价。以下为四类干扰等权平均的边界 F1。
+
+| 数据集 | Canny | 原始随机森林 | 优化随机森林 |
+| --- | ---: | ---: | ---: |
+| BIPEDv2 | 0.5438 | 0.4934 | **0.6316** |
+| BSDS500 | 0.5045 | 0.4075 | **0.5223** |
+
+低对比度是优化算法的主要优势之一。在对比度降低至 0.4 倍时，BIPEDv2 和 BSDS500 上的优化随机森林 F1 分别为 0.4378 和 0.4686。严重高斯模糊仍是当前方案的薄弱场景，sigma=3 时的 F1 分别降至 0.0276 和 0.0799。
+
+详细数据与图表分别位于 `results/metrics/robustness/robustness_20261227_151453_202789/` 和 `results/figures/robustness/robustness_20261227_151453_202789/`。
+
+## 8. 参考资料
 
 - Poma 等，Dense Extreme Inception Network: Towards a Robust CNN Model for Edge Detection，WACV 2020。[论文](https://openaccess.thecvf.com/content_WACV_2020/html/Poma_Dense_Extreme_Inception_Network_Towards_a_Robust_CNN_Model_for_WACV_2020_paper.html)
 - Arbelaez 等，Contour Detection and Hierarchical Image Segmentation，TPAMI 2011。[BSDS500 数据集与基准](https://www2.eecs.berkeley.edu/Research/Projects/CS/vision/grouping/resources.html)
